@@ -26,7 +26,108 @@ Before building `cansat-sense-fusion`, I audited my original aerospace telemetry
 
 ---
 
-## Architecture & 1-to-1 `SenseFusion` Alignment
+## System Architecture
+
+### 1. End-to-End Data & Intelligence Pipeline
+
+```mermaid
+flowchart TD
+    subgraph Sources["1. Telemetry Sources (3 Modalities: IMU + Baro + GPS)"]
+        SIM["CanSat Physics Simulator\n(Exact Ground Truth, 5 Hz)"]
+        REP["CSV Scenario Replay\n(08_sensor_glitch_gps_recovery.csv)"]
+        HW["Physical CanSat Rig\n(Arduino/ESP32 USB-Serial / LoRa)"]
+    end
+
+    INJ["2. Fault Injector\n(Dropout | Noise Burst | Bias Drift | Stuck | Latency)"]
+
+    subgraph Core["3. SenseFusion Core Engine (models/engine.py)"]
+        HM["Layer 3: Sensor Health Monitor\n(NIS / Chi-Square, Mahalanobis Gate, Stuck & Lag)"]
+        AI["Layer 2: 5-Model Heteroscedastic AI Ensemble\n(8-Step History -> mu, var_alea + var_epist)"]
+        EKF_H["Layer 1: Hybrid 4-State EKF\n(State: z, vz, b_imu, b_baro + Adaptive R)"]
+        EKF_P["Baseline: Pure Kalman EKF\n(Physics Only)"]
+        CAL["Layer 5: Mode-Conditional Split Conformal\n(q_90 Observed vs Inferred Calibration)"]
+        RTS["Layer 6: Re-Acquisition Gate & RTS Smoother\n(Backward Outage Trajectory Recovery)"]
+        DEC["Layer 7: Decision Under Uncertainty\n(NOMINAL -> CAUTIOUS -> SAFE_RECOVERY_MODE)"]
+    end
+
+    API["4. FastAPI + WebSocket Server\n(api/main.py @ /ws/stream)"]
+    UI["5. Live Mission Control Dashboard\n(OBSERVED Solid vs AI-INFERRED Dashed + 90% CI)"]
+
+    SIM --> INJ
+    REP --> INJ
+    HW --> INJ
+
+    INJ --> HM
+    INJ --> AI
+    HM -->|"0-1 Health Scores & Adaptive R"| EKF_H
+    HM --> EKF_P
+    AI -->|"Pseudo-Obs (z_ai, var_ai)"| EKF_H
+    EKF_H -->|"Raw std + Provenance"| CAL
+    EKF_H -->|"Sensor Return Event"| RTS
+    CAL -->|"Calibrated 90% CI"| DEC
+    EKF_P --> API
+    AI --> API
+    CAL --> API
+    RTS --> API
+    DEC --> API
+    API --> UI
+```
+
+### 2. Missing-Sensor Failure, Reconstruction & Recovery Lifecycle
+
+```mermaid
+sequenceDiagram
+    participant S as Sensors (IMU / Baro / GPS)
+    participant H as Health Monitor (Layer 3)
+    participant AI as Temporal AI Ensemble (Layer 2)
+    participant F as Hybrid EKF + Conformal (Layers 1 & 5)
+    participant R as RTS Smoother (Layer 6)
+    participant UI as GCS Dashboard (Layer 4)
+
+    S->>H: Healthy IMU + Baro + GPS packets
+    H->>F: Scores ~ 1.0, nominal R
+    F->>UI: Solid Cyan OBSERVED trajectory + tight 90% CI
+
+    Note over S,UI: Intentional Fault Injected (e.g., GPS Dropout + Baro Noise Burst)
+    S->>H: GPS missing, Baro high NIS
+    H->>F: GPS = 0.00 (DROPPED), Baro = 0.35 (NOISE_BURST -> Inflate R)
+    AI->>F: Cross-modal prediction (mu_AI, var_alea + var_epist) from 8-step window
+    F->>UI: Dashed Amber AI-INFERRED + widening 90% Conformal CI + CAUTIOUS/SAFE MODE
+
+    Note over S,UI: Sensor Restored (with post-outage return bias)
+    S->>H: Returning GPS packets
+    H->>F: Gate initial jump, enter REACQUIRING trust ramp (8 ticks)
+    F->>R: Trigger RTS backward pass across outage window
+    R->>UI: Purple dotted RTS-RECOVERED retroactive trajectory
+```
+
+### 3. Operational Provenance & Decision State Machine (Layers 4 & 7)
+
+```mermaid
+stateDiagram-v2
+    [*] --> NOMINAL_OBSERVED
+    NOMINAL_OBSERVED --> CAUTIOUS_AI_BRIDGE: "Altimetry dropped/gated OR z_std_cal >= 3.2m"
+    CAUTIOUS_AI_BRIDGE --> SAFE_RECOVERY_MODE: "z_std_cal >= 8.0m OR All Modalities STALE"
+    CAUTIOUS_AI_BRIDGE --> NOMINAL_OBSERVED: "Sensors restored + Re-acquisition ramp complete"
+    SAFE_RECOVERY_MODE --> CAUTIOUS_AI_BRIDGE: "At least one modality + AI bridge stabilized"
+```
+
+---
+
+## Tech Stack
+
+| Layer | Technologies Used | Purpose in `cansat-sense-fusion` |
+| :--- | :--- | :--- |
+| **Core Math & Filtering** | Python 3.14, NumPy, SciPy | Custom 4-state EKF (Joseph-form covariance), NIS/$\chi^2$ gating, RTS backward smoother, Gaussian CRPS & NEES |
+| **Cross-Modal ML & Calibration** | Custom Vectorized Neural Ensemble (Adam + Gaussian NLL), scikit-learn | 5-model Heteroscedastic Temporal MLP Ensemble (`mu, log_var`) + Mode-Conditional Split Conformal Prediction |
+| **Backend & Streaming** | FastAPI, Uvicorn, WebSockets, Pydantic | Real-time 5–20 Hz bidirectional `/ws/stream` telemetry + REST endpoints for fault injection, reset, and benchmarks |
+| **Frontend & Visualization** | HTML5, CSS3, Vanilla JS, Plotly.js 2.35 | Obsidian aerospace UI with solid vs. dashed provenance traces, 90% CI ribbons, reliability curves, and kill-switches |
+| **Hardware & Replay** | PySerial, Arduino / ESP32 (`.ino`), CSV Adapter | 115200-baud live USB-Serial / LoRa bridge for `MPU6050 + BMP280 + NEO-6M` and real CanSat scenario replay |
+| **Testing & Tooling** | Pytest, Git, Windows Batch Launcher | Unit & pipeline integration tests (`6 passed in 1.25s`) + 1-click `START_SENSEFUSION.bat` launcher |
+
+---
+
+## 1-to-1 Alignment with `SenseFusion` Requirements
 
 | SenseFusion Requirement | Implementation in `cansat-sense-fusion` | Module |
 | :--- | :--- | :--- |
@@ -55,6 +156,55 @@ Trained on 36 flights (`seed=1001`, 14,360 samples), conformal-calibrated on 12 
 - **GPS Dropout (40 ticks):** Pure Kalman `1.005 m` &rarr; Pure AI `0.712 m` &rarr; **Hybrid SenseFusion `0.460 m`**
 - **Baro Noise Burst + GPS Dropout:** Pure Kalman `8.762 m` &rarr; Pure AI `11.873 m` &rarr; **Hybrid SenseFusion `6.739 m`**
 - **Baro Bias Drift (Sneaky):** Pure Kalman `2.863 m` &rarr; Pure AI `3.451 m` &rarr; **Hybrid SenseFusion `2.863 m`**
+
+---
+
+## Repository Structure
+
+```text
+cansat-sense-fusion/
+├── api/
+│   └── main.py                         # FastAPI REST + /ws/stream WebSocket & Auto-Demo controller
+├── data/
+│   ├── simulator.py                    # 3-modality CanSat ascent/descent physics simulator + ground truth
+│   ├── fault_injector.py               # 5-mode fault injector (dropout, noise, drift, stuck, latency)
+│   ├── serial_bridge.py                # USB-Serial COM port reader & CSV scenario replay loader
+│   └── scenarios/                      # Real CanSat scenarios (01_nominal, 08_sensor_glitch_gps_recovery)
+├── models/
+│   ├── ekf.py                          # 4-state EKF + adaptive R + RTS backward smoother
+│   ├── health.py                       # Per-sensor 0-1 health scoring, NIS/chi2, Mahalanobis & recovery gate
+│   ├── imputer.py                      # 5-model Heteroscedastic Temporal Neural Ensemble (Gaussian NLL)
+│   ├── calibration.py                  # Split Conformal calibrator, NEES, CRPS & reliability diagrams
+│   ├── engine.py                       # Unified SenseFusionEngine (3 estimators + provenance + Safe Mode)
+│   └── saved/                          # Trained ensemble weights & conformal calibration config
+├── analysis/
+│   ├── train_and_benchmark.py          # End-to-end training, conformal fitting & 3-way evaluation
+│   └── benchmark_report.json           # Verified benchmark metrics & reliability diagram points
+├── firmware/
+│   └── cansat_sensefusion_stream.ino   # Arduino/ESP32 5 Hz CSV telemetry streamer (MPU6050+BMP280+NEO-6M)
+├── web/
+│   └── index.html                      # Interactive Plotly Mission Control & Fault Injection UI
+├── tests/
+│   └── test_sensefusion.py             # Automated unit & pipeline integration tests (6/6 passing)
+├── launch.py                           # Uvicorn launcher (http://127.0.0.1:8088)
+├── START_SENSEFUSION.bat               # 1-click Windows startup script
+├── pytest.ini                          # Test configuration
+└── requirements.txt                    # Python dependencies
+```
+
+---
+
+## API & WebSocket Reference
+
+| Endpoint | Method | Description |
+| :--- | :---: | :--- |
+| `/` | `GET` | Serves the SenseFusion Mission Control dashboard (`web/index.html`) |
+| `/api/health` | `GET` | Backend status, loaded ensemble status, active fault map, conformal scale |
+| `/api/scenarios` | `GET` | Lists simulator scenarios, replay CSVs, serial COM ports, and fault modes |
+| `/api/benchmarks` | `GET` | Returns `analysis/benchmark_report.json` for 3-way & reliability charts |
+| `/api/session/reset` | `POST` | Switches between `simulator`, `replay`, or `serial` and resets filter state |
+| `/api/fault` | `POST` | Injects or clears faults (`imu \| baro \| gps`, `none \| dropout \| noise_burst \| bias_drift \| stuck \| latency`) |
+| `/ws/stream` | `WS` | Live telemetry packets + bidirectional commands (`set_fault`, `pause`, `resume`, `set_hz`, `reset`) |
 
 ---
 
