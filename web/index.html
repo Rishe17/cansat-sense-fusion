@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cognitive CanSat — SenseFusion Missing-Sensor Intelligence</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #070a0f;
+      --card: #0e131b;
+      --card-2: #121924;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --amber: #f59e0b;
+      --purple: #a855f7;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --blue: #3b82f6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 14px 18px 28px;
+      line-height: 1.4;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 12px 16px; background: var(--card);
+      border: 1px solid var(--border); border-radius: 12px; margin-bottom: 14px;
+    }
+    .brand h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: 0.02em; }
+    .brand span { color: var(--cyan); }
+    .brand p { font-size: 0.78rem; color: var(--muted); }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, button {
+      background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+      padding: 6px 11px; border-radius: 7px; font-size: 0.8rem; cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover, select:hover { border-color: #475569; }
+    button.primary { background: #0891b2; border-color: #06b6d4; color: #fff; font-weight: 600; }
+    button.primary:hover { background: #0e7490; }
+    button.active { background: #b45309; border-color: var(--amber); color: #fff; font-weight: 600; }
+    .mode-pill {
+      padding: 6px 12px; border-radius: 999px; font-size: 0.76rem; font-weight: 700;
+      letter-spacing: 0.04em; border: 1px solid;
+    }
+    .mode-NOMINAL_OBSERVED { background: rgba(16,185,129,0.14); color: #34d399; border-color: rgba(16,185,129,0.4); }
+    .mode-CAUTIOUS_AI_BRIDGE { background: rgba(245,158,11,0.16); color: #fbbf24; border-color: rgba(245,158,11,0.45); }
+    .mode-SAFE_RECOVERY_MODE { background: rgba(244,63,94,0.2); color: #fb7185; border-color: rgba(244,63,94,0.6); animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.6; } }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+    .grid-main { display: grid; grid-template-columns: 1.9fr 1fr; gap: 14px; margin-bottom: 14px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 1100px) {
+      .grid-3, .grid-main, .grid-2 { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+    }
+    .sensor-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .sensor-title { font-weight: 700; font-size: 0.92rem; }
+    .sensor-sub { font-size: 0.72rem; color: var(--muted); }
+    .badge {
+      font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      text-transform: uppercase;
+    }
+    .b-ok { background: rgba(16,185,129,0.16); color: #34d399; }
+    .b-warn { background: rgba(245,158,11,0.18); color: #fbbf24; }
+    .b-bad { background: rgba(244,63,94,0.18); color: #fb7185; }
+    .b-ai { background: rgba(168,85,247,0.18); color: #c084fc; }
+
+    .health-bar-wrap {
+      height: 8px; background: #1e293b; border-radius: 999px; overflow: hidden; margin: 8px 0 6px;
+    }
+    .health-bar { height: 100%; width: 100%; background: var(--emerald); transition: width 0.2s, background 0.2s; }
+    .sensor-stats {
+      display: flex; justify-content: space-between; font-size: 0.74rem; color: var(--muted); margin-bottom: 10px;
+    }
+    .fault-btns { display: flex; flex-wrap: wrap; gap: 5px; }
+    .fault-btns button { font-size: 0.71rem; padding: 4px 8px; border-radius: 6px; }
+    .fault-btns button.f-active { background: #be123c; border-color: #fb7185; color: #fff; font-weight: 600; }
+    .fault-btns button.f-ok-active { background: #047857; border-color: #34d399; color: #fff; font-weight: 600; }
+
+    .chart-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px;
+    }
+    .prov-tag {
+      padding: 4px 10px; border-radius: 6px; font-size: 0.76rem; font-weight: 700;
+    }
+    .prov-OBSERVED { background: rgba(34,211,238,0.15); color: var(--cyan); border: 1px solid rgba(34,211,238,0.4); }
+    .prov-AI-INFERRED { background: rgba(245,158,11,0.18); color: var(--amber); border: 1px solid rgba(245,158,11,0.5); }
+    .prov-STALE { background: rgba(244,63,94,0.18); color: var(--rose); border: 1px solid rgba(244,63,94,0.5); }
+
+    .kpi-row {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px;
+    }
+    .kpi {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+    }
+    .kpi label { display: block; font-size: 0.68rem; color: var(--muted); text-transform: uppercase; }
+    .kpi span { font-size: 1.05rem; font-weight: 700; }
+
+    .cal-box {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;
+    }
+    .cal-tile {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 9px; padding: 10px;
+    }
+    .cal-tile .lbl { font-size: 0.7rem; color: var(--muted); }
+    .cal-tile .val { font-size: 1.25rem; font-weight: 700; margin-top: 2px; }
+
+    .event-log {
+      max-height: 180px; overflow-y: auto; background: #090d14; border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px; font-size: 0.74rem;
+    }
+    .event-item { padding: 3px 0; border-bottom: 1px dashed #1e293b; display: flex; justify-content: space-between; gap: 8px; }
+    .event-item:last-child { border-bottom: none; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.78rem; margin-top: 6px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.72rem; text-transform: uppercase; }
+    tr.highlight { background: rgba(34,211,238,0.07); }
+    .legend-note { font-size: 0.74rem; color: var(--muted); margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>COGNITIVE CANSAT // <span>SENSEFUSION</span></h1>
+      <p>Missing-Sensor Intelligence &bull; EKF + Heteroscedastic Temporal AI + Conformal Calibration + RTS Recovery</p>
+    </div>
+    <div class="controls">
+      <select id="sourceSelect">
+        <option value="simulator:nominal">Simulator: Nominal Descent (Ground Truth)</option>
+        <option value="simulator:wind_shear">Simulator: Severe Wind Shear</option>
+        <option value="simulator:pendulum_resonance">Simulator: Pendulum Oscillation</option>
+        <option value="simulator:delayed_chute">Simulator: Delayed Chute + Freefall</option>
+        <option value="replay:08_sensor_glitch_gps_recovery.csv">Replay: 08_sensor_glitch_gps_recovery.csv</option>
+        <option value="replay:01_nominal_sounding_flight.csv">Replay: 01_nominal_sounding_flight.csv</option>
+      </select>
+      <button id="btnAutoDemo" onclick="toggleAutoDemo()">Auto-Demo Script: OFF</button>
+      <button id="btnPause" onclick="togglePause()">Pause</button>
+      <button class="primary" onclick="resetSession()">Reset Flight</button>
+      <select id="speedSelect" onchange="changeSpeed()">
+        <option value="5" selected>5 Hz (1x)</option>
+        <option value="10">10 Hz (2x)</option>
+        <option value="20">20 Hz (4x)</option>
+      </select>
+      <div id="decisionPill" class="mode-pill mode-NOMINAL_OBSERVED">NOMINAL_OBSERVED</div>
+    </div>
+  </header>
+
+  <!-- Layer 3: Per-Modality Reliability Cards + Fault Kill-Switches -->
+  <section class="grid-3">
+    <div class="card" id="card-imu">
+      <div class="sensor-head">
+        <div>
+          <div class="sensor-title">IMU (MPU6050 6-DOF)</div>
+          <div class="sensor-sub" id="hint-imu">Nominal 6-DOF IMU stream</div>
+        </div>
+        <span class="badge b-ok" id="badge-imu">HEALTHY</span>
+      </div>
+      <div class="health-bar-wrap"><div class="health-bar" id="bar-imu"></div></div>
+      <div class="sensor-stats mono">
+        <span>Reliability: <strong id="score-imu">1.00</strong></span>
+        <span>NIS: <strong id="nis-imu">0.00</strong></span>
+        <span>R&times;: <strong id="rmult-imu">1.0</strong></span>
+      </div>
+      <div class="fault-btns" data-mod="imu">
+        <button onclick="setFault('imu','none')" class="f-ok-active">Healthy</button>
+        <button onclick="setFault('imu','dropout')">Drop</button>
+        <button onclick="setFault('imu','noise_burst')">Noise</button>
+        <button onclick="setFault('imu','bias_drift')">Drift</button>
+        <button onclick="setFault('imu','stuck')">Stuck</button>
+        <button onclick="setFault('imu','latency')">Delay</button>
+      </div>
+    </div>
+
+    <div class="card" id="card-baro">
+      <div class="sensor-head">
+        <div>
+          <div class="sensor-title">Barometer (BMP280)</div>
+          <div class="sensor-sub" id="hint-baro">Nominal BARO stream</div>
+        </div>
+        <span class="badge b-ok" id="badge-baro">HEALTHY</span>
+      </div>
+      <div class="health-bar-wrap"><div class="health-bar" id="bar-baro"></div></div>
+      <div class="sensor-stats mono">
+        <span>Reliability: <strong id="score-baro">1.00</strong></span>
+        <span>NIS: <strong id="nis-baro">0.00</strong></span>
+        <span>R&times;: <strong id="rmult-baro">1.0</strong></span>
+      </div>
+      <div class="fault-btns" data-mod="baro">
+        <button onclick="setFault('baro','none')" class="f-ok-active">Healthy</button>
+        <button onclick="setFault('baro','dropout')">Drop</button>
+        <button onclick="setFault('baro','noise_burst')">Noise</button>
+        <button onclick="setFault('baro','bias_drift')">Drift</button>
+        <button onclick="setFault('baro','stuck')">Stuck</button>
+        <button onclick="setFault('baro','latency')">Delay</button>
+      </div>
+    </div>
+
+    <div class="card" id="card-gps">
+      <div class="sensor-head">
+        <div>
+          <div class="sensor-title">GPS (NEO-6M)</div>
+          <div class="sensor-sub" id="hint-gps">Nominal GPS stream</div>
+        </div>
+        <span class="badge b-ok" id="badge-gps">HEALTHY</span>
+      </div>
+      <div class="health-bar-wrap"><div class="health-bar" id="bar-gps"></div></div>
+      <div class="sensor-stats mono">
+        <span>Reliability: <strong id="score-gps">1.00</strong></span>
+        <span>NIS: <strong id="nis-gps">0.00</strong></span>
+        <span>R&times;: <strong id="rmult-gps">1.0</strong></span>
+      </div>
+      <div class="fault-btns" data-mod="gps">
+        <button onclick="setFault('gps','none')" class="f-ok-active">Healthy</button>
+        <button onclick="setFault('gps','dropout')">Drop</button>
+        <button onclick="setFault('gps','noise_burst')">Noise</button>
+        <button onclick="setFault('gps','bias_drift')">Drift</button>
+        <button onclick="setFault('gps','stuck')">Stuck</button>
+        <button onclick="setFault('gps','latency')">Delay</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Telemetry Plot + Live Calibration & Event Log -->
+  <section class="grid-main">
+    <div class="card">
+      <div class="chart-header">
+        <div>
+          <strong>Altitude State Estimation &amp; Provenance Separation</strong>
+          <div class="sensor-sub">Solid Cyan = <span style="color:var(--cyan)">OBSERVED</span> &bull; Dashed Amber + Ribbon = <span style="color:var(--amber)">AI-INFERRED (90% CI)</span> &bull; Purple Dotted = <span style="color:var(--purple)">RTS Recovered</span></div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <label style="font-size:0.75rem; color:var(--muted); display:flex; align-items:center; gap:4px; cursor:pointer;">
+            <input type="checkbox" id="chkBaselines" checked onchange="redrawChart()" /> Show Pure Kalman &amp; Pure AI
+          </label>
+          <span id="provBadge" class="prov-tag prov-OBSERVED">STATE: OBSERVED</span>
+        </div>
+      </div>
+      <div class="kpi-row mono">
+        <div class="kpi"><label>Hybrid Altitude</label><span id="kpiAlt">0.0 m</span></div>
+        <div class="kpi"><label>Vertical Vel</label><span id="kpiVz">0.0 m/s</span></div>
+        <div class="kpi"><label>Uncertainty (&sigma;)</label><span id="kpiStd">0.00 m</span></div>
+        <div class="kpi"><label>Est. Baro Bias</label><span id="kpiBias">0.00 m</span></div>
+      </div>
+      <div id="trajChart" style="height: 350px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="chart-header">
+        <strong>Live Calibration Meter &amp; 3-Way Comparison</strong>
+        <span class="badge b-ai mono" id="confScaleBadge">q_90 = 1.00</span>
+      </div>
+      <div class="cal-box mono">
+        <div class="cal-tile">
+          <div class="lbl">90% Interval Coverage</div>
+          <div class="val" style="color:var(--emerald)" id="calCov">90.0% <span style="font-size:0.72rem;color:var(--muted)">claimed 90%</span></div>
+        </div>
+        <div class="cal-tile">
+          <div class="lbl">Live Filter NEES (target ~1.0)</div>
+          <div class="val" style="color:var(--cyan)" id="calNees">1.00</div>
+        </div>
+      </div>
+
+      <div style="font-size:0.76rem; color:var(--muted); margin-bottom:4px;">Live Rolling RMSE (Last 120 ticks)</div>
+      <div class="kpi-row mono" style="grid-template-columns: repeat(3, 1fr); margin-bottom:12px;">
+        <div class="kpi"><label>Pure Kalman</label><span id="rmseKalman" style="color:#94a3b8">-</span></div>
+        <div class="kpi"><label>Pure AI</label><span id="rmseAi" style="color:#60a5fa">-</span></div>
+        <div class="kpi"><label>Hybrid (Ours)</label><span id="rmseHybrid" style="color:var(--emerald)">-</span></div>
+      </div>
+
+      <div style="font-size:0.76rem; color:var(--muted); margin-bottom:4px;">Decision Under Uncertainty (Layer 7)</div>
+      <div id="decisionAction" style="font-size:0.78rem; padding:8px 10px; background:var(--card-2); border:1px solid var(--border); border-radius:8px; margin-bottom:12px;">
+        All nominal autonomy &amp; landing prognostics enabled
+      </div>
+
+      <div style="font-size:0.76rem; color:var(--muted); margin-bottom:4px;">Fault &amp; RTS Recovery Timeline</div>
+      <div class="event-log mono" id="eventLog">
+        <div class="event-item"><span>[0.0s]</span><span>System initialized. Waiting for events...</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Offline Disjoint Benchmark Table & Reliability Diagram -->
+  <section class="grid-2">
+    <div class="card">
+      <strong>3-Way Benchmark (16 Disjoint Fault Flights — Active Outage Frames)</strong>
+      <p class="sensor-sub">Comparison across GPS dropout, Baro wind noise burst, sneaky bias drift, and frozen I2C sensor.</p>
+      <table class="mono" id="benchTable">
+        <thead>
+          <tr><th>System</th><th>RMSE (m)</th><th>90% Cov (Before &rarr; After)</th><th>NEES</th><th>CRPS</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <div class="legend-note" id="faultBreakdownNote"></div>
+    </div>
+
+    <div class="card">
+      <strong>Conformal Calibration Reliability Diagram (Before vs. After)</strong>
+      <p class="sensor-sub">Split conformal prediction aligns empirical interval coverage with nominal target probabilities.</p>
+      <div id="relChart" style="height: 245px;"></div>
+    </div>
+  </section>
+
+<script>
+  let ws = null;
+  let paused = false;
+  let autoDemo = false;
+
+  const MAX_PTS = 240;
+  const buf = {
+    t: [], truth: [],
+    obs_y: [], inf_y: [], ci_hi: [], ci_lo: [],
+    rts_t: [], rts_y: [],
+    kalman: [], ai: [],
+    rtsMap: new Map(),
+  };
+
+  function clearBuffers() {
+    buf.t = []; buf.truth = [];
+    buf.obs_y = []; buf.inf_y = []; buf.ci_hi = []; buf.ci_lo = [];
+    buf.rts_t = []; buf.rts_y = [];
+    buf.kalman = []; buf.ai = [];
+    buf.rtsMap.clear();
+  }
+
+  function initCharts() {
+    const layoutBase = {
+      paper_bgcolor: 'rgba(0,0,0,0)',
+      plot_bgcolor: '#090d14',
+      font: { color: '#cbd5e1', family: 'Inter, sans-serif', size: 11 },
+      margin: { t: 12, r: 16, b: 36, l: 48 },
+      xaxis: { title: 'Flight Time (s)', gridcolor: '#1e293b', zeroline: false },
+      yaxis: { title: 'Altitude AGL (m)', gridcolor: '#1e293b', zeroline: false },
+      legend: { orientation: 'h', y: 1.12, x: 0, font: { size: 10 } },
+      showlegend: true,
+    };
+
+    const traces = [
+      { x: [], y: [], mode: 'lines', name: 'Ground Truth', line: { color: '#64748b', width: 1.5 } },
+      { x: [], y: [], mode: 'lines', name: 'Pure Kalman', line: { color: '#94a3b8', width: 1.2, dash: 'dot' } },
+      { x: [], y: [], mode: 'lines', name: 'Pure AI', line: { color: '#60a5fa', width: 1.2, dash: 'dot' } },
+      { x: [], y: [], mode: 'lines', name: '90% CI Upper', line: { width: 0 }, showlegend: false, hoverinfo: 'skip' },
+      { x: [], y: [], mode: 'lines', name: '90% Calibrated Band', line: { width: 0 }, fill: 'tonexty', fillcolor: 'rgba(245,158,11,0.20)' },
+      { x: [], y: [], mode: 'lines', name: 'OBSERVED (Hybrid)', line: { color: '#22d3ee', width: 2.6 }, connectgaps: false },
+      { x: [], y: [], mode: 'lines', name: 'AI-INFERRED (Hybrid)', line: { color: '#f59e0b', width: 2.6, dash: 'dash' }, connectgaps: false },
+      { x: [], y: [], mode: 'lines', name: 'RTS Recovered', line: { color: '#a855f7', width: 2.4, dash: 'dot' }, connectgaps: false },
+    ];
+    Plotly.newPlot('trajChart', traces, layoutBase, { responsive: true, displayModeBar: false });
+  }
+
+  function redrawChart() {
+    const showBase = document.getElementById('chkBaselines').checked;
+    const rts_y = buf.t.map(ti => (buf.rtsMap.has(ti) ? buf.rtsMap.get(ti) : null));
+    Plotly.update('trajChart', {
+      x: [buf.t, buf.t, buf.t, buf.t, buf.t, buf.t, buf.t, buf.t],
+      y: [
+        buf.truth,
+        showBase ? buf.kalman : [],
+        showBase ? buf.ai : [],
+        buf.ci_hi,
+        buf.ci_lo,
+        buf.obs_y,
+        buf.inf_y,
+        rts_y,
+      ],
+    });
+  }
+
+  function updateSensorCard(mod, h, activeFaultMode) {
+    const bar = document.getElementById(`bar-${mod}`);
+    const badge = document.getElementById(`badge-${mod}`);
+    document.getElementById(`score-${mod}`).textContent = h.score.toFixed(2);
+    document.getElementById(`nis-${mod}`).textContent = h.nis.toFixed(2);
+    document.getElementById(`rmult-${mod}`).textContent = h.r_multiplier > 999 ? 'GATED' : `${h.r_multiplier.toFixed(1)}x`;
+    document.getElementById(`hint-${mod}`).textContent = h.fault_hint;
+
+    bar.style.width = `${Math.round(h.score * 100)}%`;
+    badge.textContent = h.status;
+    if (h.score >= 0.80) {
+      bar.style.background = 'var(--emerald)';
+      badge.className = 'badge b-ok';
+    } else if (h.score >= 0.30) {
+      bar.style.background = 'var(--amber)';
+      badge.className = 'badge b-warn';
+    } else {
+      bar.style.background = 'var(--rose)';
+      badge.className = 'badge b-bad';
+    }
+
+    const wrap = document.querySelector(`.fault-btns[data-mod="${mod}"]`);
+    if (wrap) {
+      const btns = wrap.querySelectorAll('button');
+      const modes = ['none', 'dropout', 'noise_burst', 'bias_drift', 'stuck', 'latency'];
+      btns.forEach((b, idx) => {
+        b.className = '';
+        if (modes[idx] === activeFaultMode) {
+          b.className = activeFaultMode === 'none' ? 'f-ok-active' : 'f-active';
+        }
+      });
+    }
+  }
+
+  function onPacket(pkt) {
+    if (pkt.done) return;
+    const t = pkt.t;
+    const hy = pkt.hybrid;
+    const isObs = hy.provenance === 'OBSERVED';
+
+    buf.t.push(t);
+    buf.truth.push(pkt.truth ? pkt.truth.z_true : null);
+    buf.kalman.push(pkt.pure_kalman.z_est);
+    buf.ai.push(pkt.pure_ai.z_ai);
+    buf.obs_y.push(isObs ? hy.z_est : null);
+    buf.inf_y.push(!isObs ? hy.z_est : null);
+    buf.ci_hi.push(hy.ci90_high);
+    buf.ci_lo.push(hy.ci90_low);
+
+    if (pkt.rts_triggered && Array.isArray(pkt.rts_patch)) {
+      pkt.rts_patch.forEach(p => buf.rtsMap.set(p.t, p.z_rts));
+    }
+
+    if (buf.t.length > MAX_PTS) {
+      const removedT = buf.t.shift();
+      buf.rtsMap.delete(removedT);
+      buf.truth.shift(); buf.kalman.shift(); buf.ai.shift();
+      buf.obs_y.shift(); buf.inf_y.shift(); buf.ci_hi.shift(); buf.ci_lo.shift();
+    }
+
+    redrawChart();
+
+    // Update KPIs & Provenance
+    document.getElementById('kpiAlt').textContent = `${hy.z_est.toFixed(1)} m`;
+    document.getElementById('kpiVz').textContent = `${hy.vz_est.toFixed(1)} m/s`;
+    document.getElementById('kpiStd').textContent = `±${hy.z_std_cal.toFixed(2)} m`;
+    document.getElementById('kpiBias').textContent = `${hy.b_baro.toFixed(2)} m`;
+
+    const prov = document.getElementById('provBadge');
+    prov.textContent = `STATE: ${hy.provenance}`;
+    prov.className = `prov-tag prov-${hy.provenance}`;
+
+    // Sensor health cards
+    ['imu', 'baro', 'gps'].forEach(m => {
+      updateSensorCard(m, pkt.health[m], pkt.faults ? pkt.faults[m].mode : 'none');
+    });
+
+    // Calibration & 3-way live metrics
+    if (pkt.live_metrics && pkt.live_metrics.achieved_coverage_pct !== undefined) {
+      document.getElementById('calCov').innerHTML = `${pkt.live_metrics.achieved_coverage_pct.toFixed(1)}% <span style="font-size:0.72rem;color:var(--muted)">claimed 90%</span>`;
+      document.getElementById('calNees').textContent = pkt.live_metrics.live_nees.toFixed(2);
+      document.getElementById('rmseKalman').textContent = `${pkt.live_metrics.rolling_rmse_kalman.toFixed(2)} m`;
+      document.getElementById('rmseAi').textContent = `${pkt.live_metrics.rolling_rmse_ai.toFixed(2)} m`;
+      document.getElementById('rmseHybrid').textContent = `${pkt.live_metrics.rolling_rmse_hybrid.toFixed(2)} m`;
+    }
+
+    // Decision under uncertainty
+    const dec = pkt.decision;
+    const pill = document.getElementById('decisionPill');
+    pill.textContent = dec.mode;
+    pill.className = `mode-pill mode-${dec.mode}`;
+    document.getElementById('decisionAction').textContent = dec.action;
+
+    // Event log
+    if (Array.isArray(pkt.events) && pkt.events.length > 0) {
+      const logEl = document.getElementById('eventLog');
+      logEl.innerHTML = pkt.events.slice().reverse().map(e =>
+        `<div class="event-item"><span>[${e.t.toFixed(1)}s] ${e.event}</span><span style="color:var(--muted)">${e.modality.toUpperCase()}</span></div>`
+      ).join('');
+    }
+  }
+
+  function connectWS() {
+    if (ws) ws.close();
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    ws = new WebSocket(`${proto}://${location.host}/ws/stream`);
+    ws.onmessage = ev => onPacket(JSON.parse(ev.data));
+    ws.onclose = () => setTimeout(connectWS, 1500);
+  }
+
+  async function setFault(modality, mode) {
+    await fetch('/api/fault', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ modality, mode, severity: 1.0 }),
+    });
+  }
+
+  async function resetSession() {
+    clearBuffers();
+    redrawChart();
+    const val = document.getElementById('sourceSelect').value;
+    const [src, arg] = val.split(':');
+    const body = {
+      source: src,
+      scenario: src === 'simulator' ? arg : 'nominal',
+      replay_file: src === 'replay' ? arg : null,
+      auto_demo: autoDemo,
+    };
+    await fetch('/api/session/reset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    paused = false;
+    document.getElementById('btnPause').textContent = 'Pause';
+  }
+
+  function togglePause() {
+    paused = !paused;
+    document.getElementById('btnPause').textContent = paused ? 'Resume' : 'Pause';
+    if (ws && ws.readyState === 1) ws.send(JSON.stringify({ cmd: paused ? 'pause' : 'resume' }));
+  }
+
+  function toggleAutoDemo() {
+    autoDemo = !autoDemo;
+    const btn = document.getElementById('btnAutoDemo');
+    btn.textContent = `Auto-Demo Script: ${autoDemo ? 'ON' : 'OFF'}`;
+    btn.className = autoDemo ? 'active' : '';
+    resetSession();
+  }
+
+  function changeSpeed() {
+    const hz = Number(document.getElementById('speedSelect').value);
+    if (ws && ws.readyState === 1) ws.send(JSON.stringify({ cmd: 'set_hz', hz }));
+  }
+
+  async function loadBenchmarks() {
+    try {
+      const res = await fetch('/api/benchmarks');
+      if (!res.ok) return;
+      const data = await res.json();
+      document.getElementById('confScaleBadge').textContent = `q_90 = ${data.conformal_scale_factor.toFixed(3)}`;
+
+      const f = data.during_fault_outages;
+      const rows = [
+        ['Pure Kalman (Physics Only)', f.pure_kalman, false],
+        ['Pure AI Imputer (Ensemble)', f.pure_ai, false],
+        ['Hybrid SenseFusion (Ours)', f.hybrid_sensefusion, true],
+      ];
+      document.querySelector('#benchTable tbody').innerHTML = rows.map(([label, m, hi]) => `
+        <tr class="${hi ? 'highlight' : ''}">
+          <td><strong>${label}</strong></td>
+          <td>${m.rmse_m.toFixed(2)} m</td>
+          <td>${m.coverage_90_before_pct.toFixed(1)}% &rarr; <strong>${m.coverage_90_after_pct.toFixed(1)}%</strong></td>
+          <td>${m.nees_after.toFixed(2)}</td>
+          <td>${m.crps_after.toFixed(3)}</td>
+        </tr>
+      `).join('');
+
+      const rel = f.hybrid_sensefusion.reliability;
+      const nom = rel.map(r => r.nominal);
+      Plotly.newPlot('relChart', [
+        { x: [50, 95], y: [50, 95], mode: 'lines', name: 'Ideal Calibration', line: { color: '#64748b', dash: 'dot' } },
+        { x: nom, y: rel.map(r => r.before_pct), mode: 'lines+markers', name: 'Before Conformal', line: { color: '#f59e0b', width: 2 } },
+        { x: nom, y: rel.map(r => r.after_pct), mode: 'lines+markers', name: 'After Conformal', line: { color: '#10b981', width: 2.5 } },
+      ], {
+        paper_bgcolor: 'rgba(0,0,0,0)',
+        plot_bgcolor: '#090d14',
+        font: { color: '#cbd5e1', family: 'Inter, sans-serif', size: 11 },
+        margin: { t: 10, r: 16, b: 36, l: 48 },
+        xaxis: { title: 'Claimed Nominal Coverage (%)', gridcolor: '#1e293b', range: [45, 98] },
+        yaxis: { title: 'Empirical Achieved (%)', gridcolor: '#1e293b', range: [45, 100] },
+        legend: { orientation: 'h', y: 1.15, x: 0, font: { size: 10 } },
+      }, { responsive: true, displayModeBar: false });
+
+      const bd = Object.entries(data.per_fault_breakdown).map(([k, v]) =>
+        `${k}: Hybrid ${v.hybrid_rmse}m vs Kalman ${v.pure_kalman_rmse}m`
+      ).join(' | ');
+      document.getElementById('faultBreakdownNote').textContent = bd;
+    } catch (e) {}
+  }
+
+  initCharts();
+  loadBenchmarks();
+  connectWS();
+</script>
+</body>
+</html>
