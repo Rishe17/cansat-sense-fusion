@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cognitive CanSat — SenseFusion Benchmark Explorer</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --bg: #070a0f; --panel: #0e131b; --card: #121924; --border: #1e293b;
+      --text: #e2e8f0; --muted: #94a3b8; --cyan: #22d3ee; --amber: #f59e0b;
+      --green: #10b981; --purple: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.55; padding: 28px 20px 64px;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 20px; margin-bottom: 24px; }
+    h1 { font-size: 1.75rem; letter-spacing: -0.02em; }
+    h1 span { color: var(--cyan); }
+    .sub { color: var(--muted); font-size: 0.95rem; margin-top: 4px; max-width: 720px; }
+    .links { display: flex; gap: 10px; flex-wrap: wrap; }
+    a.btn { color: var(--text); text-decoration: none; border: 1px solid var(--border); background: var(--panel); padding: 8px 14px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; }
+    a.btn.primary { background: rgba(34, 211, 238, 0.14); border-color: rgba(34, 211, 238, 0.45); color: var(--cyan); }
+    .note { background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.35); color: #fcd34d; padding: 10px 14px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 22px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 22px; }
+    .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+    .kpi .lbl { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .kpi .val { font-size: 1.45rem; font-weight: 700; margin-top: 4px; color: var(--cyan); }
+    .kpi .meta { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 22px; }
+    @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
+    section.panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-bottom: 20px; }
+    h2 { font-size: 1.08rem; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    h2 small { color: var(--muted); font-weight: 400; font-size: 0.78rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tr.highlight td { color: var(--cyan); font-weight: 600; }
+    .mermaid { background: var(--card); border-radius: 8px; padding: 14px; overflow-x: auto; }
+    pre { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px; overflow-x: auto; font-size: 0.84rem; color: #cbd5e1; }
+    .toggle { display: flex; gap: 6px; }
+    .toggle button { background: var(--card); color: var(--muted); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; font-size: 0.78rem; cursor: pointer; }
+    .toggle button.active { color: var(--cyan); border-color: var(--cyan); background: rgba(34, 211, 238, 0.12); }
+    footer { margin-top: 28px; color: var(--muted); font-size: 0.82rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    footer a { color: var(--cyan); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Cognitive CanSat — <span>SenseFusion</span></h1>
+        <p class="sub">Static benchmark explorer generated directly from <code>analysis/benchmark_report.json</code> across 16 disjoint test flights (5,878 frames; 800 active-fault frames).</p>
+      </div>
+      <div class="links">
+        <a class="btn primary" href="https://github.com/Rishe17/cansat-sense-fusion">GitHub Repository</a>
+        <a class="btn" href="https://rishe17.github.io/telemetry-pipeline/">Telemetry Lakehouse Docs</a>
+      </div>
+    </header>
+
+    <div class="note">
+      <strong>Interactive Live Mode:</strong> Real-time WebSocket fault injection (<code>/ws/stream</code>) and USB-Serial LoRa bridging run locally via <code>python launch.py</code>. This GitHub Pages site visualizes the committed benchmark artifact without a backend.
+    </div>
+
+    <div class="kpis" id="kpi-strip"></div>
+
+    <section class="panel">
+      <h2>
+        <span>Evaluation Summary</span>
+        <div class="toggle">
+          <button id="btn-fault" class="active">During Fault Outages (800 frames)</button>
+          <button id="btn-overall">All Test Frames (5,878 frames)</button>
+        </div>
+      </h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Estimator</th>
+            <th class="num">RMSE (m)</th>
+            <th class="num">MAE (m)</th>
+            <th class="num">90% Coverage (Raw → Cal)</th>
+            <th class="num">NEES (Raw → Cal)</th>
+            <th class="num">CRPS (Raw → Cal)</th>
+          </tr>
+        </thead>
+        <tbody id="summary-body"></tbody>
+      </table>
+    </section>
+
+    <div class="grid-2">
+      <section class="panel">
+        <h2>Per-Fault RMSE Comparison <small>All 4 fault modes</small></h2>
+        <div id="chart-faults" style="height:330px;"></div>
+      </section>
+      <section class="panel">
+        <h2>Split Conformal Calibration <small>Hybrid reliability (fault outages)</small></h2>
+        <div id="chart-reliability" style="height:330px;"></div>
+      </section>
+    </div>
+
+    <section class="panel">
+      <h2>System Architecture</h2>
+      <div class="mermaid">
+flowchart LR
+    S["IMU + Baro + GPS\n(Sim / Replay / Serial)"] --> FI["Fault Injector\n(Dropout, Noise, Drift, Stuck, Lag)"]
+    FI --> HM["Health Monitor\n(NIS / Mahalanobis / Adaptive R)"]
+    FI --> AI["5-Model Neural Ensemble\n(8-Step Window -> mu, var)"]
+    HM --> EKF["4-State Hybrid EKF\n[z, vz, b_imu, b_baro]"]
+    AI --> EKF
+    EKF --> CAL["Split Conformal q90\nCalibration"]
+    EKF --> RTS["RTS Backward Smoother\n(On Sensor Return)"]
+    CAL --> DEC["Decision Mode\n(NOMINAL / CAUTIOUS / SAFE)"]
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Run Locally</h2>
+      <pre>git clone https://github.com/Rishe17/cansat-sense-fusion.git
+cd cansat-sense-fusion
+pip install -r requirements.txt
+pytest -v
+python launch.py   # Open http://127.0.0.1:8088 for live fault kill-switches</pre>
+    </section>
+
+    <footer>
+      <span>Built by <a href="https://github.com/Rishe17">Gurbashish Sena Nayak</a> · MIT License</span>
+      <span>Data source: <code>analysis/benchmark_report.json</code></span>
+    </footer>
+  </div>
+
+  <script>
+    mermaid.initialize({ startOnLoad: true, theme: "dark" });
+
+    let REPORT = null;
+    const layoutBase = {
+      paper_bgcolor: "rgba(0,0,0,0)",
+      plot_bgcolor: "rgba(18,25,36,0.65)",
+      font: { color: "#cbd5e1", size: 11 },
+      margin: { t: 20, r: 16, b: 56, l: 50 },
+      legend: { orientation: "h", y: 1.15, x: 0 },
+    };
+
+    function renderSummary(sliceKey) {
+      const slice = REPORT[sliceKey];
+      const rows = [
+        ["Pure Kalman (Physics Only)", slice.pure_kalman, false],
+        ["Pure AI Imputer (Ensemble)", slice.pure_ai, false],
+        ["Hybrid SenseFusion", slice.hybrid_sensefusion, true],
+      ];
+      document.getElementById("summary-body").innerHTML = rows.map(([label, d, hi]) => `
+        <tr class="${hi ? "highlight" : ""}">
+          <td>${label}</td>
+          <td class="num">${d.rmse_m.toFixed(3)}</td>
+          <td class="num">${d.mae_m.toFixed(3)}</td>
+          <td class="num">${d.coverage_90_before_pct.toFixed(1)}% → ${d.coverage_90_after_pct.toFixed(1)}%</td>
+          <td class="num">${d.nees_before.toFixed(2)} → ${d.nees_after.toFixed(2)}</td>
+          <td class="num">${d.crps_before.toFixed(3)} → ${d.crps_after.toFixed(3)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderAll(data) {
+      REPORT = data;
+      const f = data.during_fault_outages.hybrid_sensefusion;
+      document.getElementById("kpi-strip").innerHTML = [
+        ["Training Samples", data.training.samples.toLocaleString(), `${data.training.ensemble_size}-model Gaussian NLL ensemble`],
+        ["Active-Fault Frames", data.test_frames_under_fault.toLocaleString(), `of ${data.test_frames_total.toLocaleString()} total test frames`],
+        ["Hybrid Fault RMSE", `${f.rmse_m.toFixed(3)} m`, `CRPS ${f.crps_after.toFixed(3)} (lowest of 3)`],
+        ["90% CI Coverage", `${f.coverage_90_before_pct.toFixed(1)}% → ${f.coverage_90_after_pct.toFixed(1)}%`, `Conformal scale ${data.conformal_scale_factor.toFixed(2)}× · NEES ${f.nees_after.toFixed(2)}`],
+      ].map(([l, v, m]) => `<div class="kpi"><div class="lbl">${l}</div><div class="val">${v}</div><div class="meta">${m}</div></div>`).join("");
+
+      renderSummary("during_fault_outages");
+
+      const faults = Object.keys(data.per_fault_breakdown);
+      const shortLabels = faults.map(k => k.replace(" + ", "<br>+ ").replace(" (Sneaky)", ""));
+      Plotly.newPlot("chart-faults", [
+        { name: "Pure Kalman", type: "bar", x: shortLabels, y: faults.map(k => data.per_fault_breakdown[k].pure_kalman_rmse), marker: { color: "#64748b" } },
+        { name: "Pure AI", type: "bar", x: shortLabels, y: faults.map(k => data.per_fault_breakdown[k].pure_ai_rmse), marker: { color: "#f59e0b" } },
+        { name: "Hybrid SenseFusion", type: "bar", x: shortLabels, y: faults.map(k => data.per_fault_breakdown[k].hybrid_rmse), marker: { color: "#22d3ee" } },
+      ], { ...layoutBase, barmode: "group", yaxis: { title: "RMSE (m)", gridcolor: "#1e293b" } }, { responsive: true, displayModeBar: false });
+
+      const rel = f.reliability;
+      const nom = rel.map(p => p.nominal);
+      Plotly.newPlot("chart-reliability", [
+        { name: "Ideal", mode: "lines", x: nom, y: nom, line: { dash: "dash", color: "#64748b", width: 1.5 } },
+        { name: "Before Conformal", mode: "lines+markers", x: nom, y: rel.map(p => p.before_pct), line: { color: "#f59e0b", width: 2 } },
+        { name: "After Conformal", mode: "lines+markers", x: nom, y: rel.map(p => p.after_pct), line: { color: "#22d3ee", width: 2.5 } },
+      ], {
+        ...layoutBase,
+        xaxis: { title: "Nominal Coverage (%)", gridcolor: "#1e293b" },
+        yaxis: { title: "Empirical Coverage (%)", gridcolor: "#1e293b", range: [0, 100] },
+      }, { responsive: true, displayModeBar: false });
+    }
+
+    document.getElementById("btn-fault").addEventListener("click", (e) => {
+      e.target.classList.add("active");
+      document.getElementById("btn-overall").classList.remove("active");
+      renderSummary("during_fault_outages");
+    });
+    document.getElementById("btn-overall").addEventListener("click", (e) => {
+      e.target.classList.add("active");
+      document.getElementById("btn-fault").classList.remove("active");
+      renderSummary("overall");
+    });
+
+    fetch("./benchmark_report.json")
+      .then(r => r.json())
+      .then(renderAll)
+      .catch(err => {
+        document.getElementById("kpi-strip").innerHTML = `<div class="kpi"><div class="lbl">Load Error</div><div class="meta">${err}</div></div>`;
+      });
+  </script>
+</body>
+</html>

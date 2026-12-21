@@ -1,0 +1,270 @@
+{
+  "training": {
+    "ensemble_size": 5,
+    "final_nll_losses": [
+      -0.6056,
+      -0.6507,
+      -0.6568,
+      -0.5332,
+      -0.7022
+    ],
+    "samples": 14360
+  },
+  "conformal_scale_factor": 3.2693,
+  "test_frames_total": 5878,
+  "test_frames_under_fault": 800,
+  "overall": {
+    "pure_kalman": {
+      "rmse_m": 5.993,
+      "mae_m": 1.974,
+      "coverage_90_before_pct": 73.09,
+      "coverage_90_after_pct": 73.09,
+      "nees_before": 3.839,
+      "nees_after": 3.839,
+      "crps_before": 1.553,
+      "crps_after": 1.553,
+      "conformal_scale": 1.0,
+      "reliability": [
+        {
+          "nominal": 50.0,
+          "before_pct": 41.49,
+          "after_pct": 41.49
+        },
+        {
+          "nominal": 70.0,
+          "before_pct": 58.15,
+          "after_pct": 58.15
+        },
+        {
+          "nominal": 80.0,
+          "before_pct": 65.48,
+          "after_pct": 65.48
+        },
+        {
+          "nominal": 90.0,
+          "before_pct": 73.09,
+          "after_pct": 73.09
+        },
+        {
+          "nominal": 95.0,
+          "before_pct": 78.02,
+          "after_pct": 78.02
+        }
+      ]
+    },
+    "pure_ai": {
+      "rmse_m": 4.474,
+      "mae_m": 1.778,
+      "coverage_90_before_pct": 91.41,
+      "coverage_90_after_pct": 91.41,
+      "nees_before": 1.214,
+      "nees_after": 1.214,
+      "crps_before": 1.28,
+      "crps_after": 1.28,
+      "conformal_scale": 1.0,
+      "reliability": [
+        {
+          "nominal": 50.0,
+          "before_pct": 45.88,
+          "after_pct": 45.88
+        },
+        {
+          "nominal": 70.0,
+          "before_pct": 68.22,
+          "after_pct": 68.22
+        },
+        {
+          "nominal": 80.0,
+          "before_pct": 79.64,
+          "after_pct": 79.64
+        },
+        {
+          "nominal": 90.0,
+          "before_pct": 91.41,
+          "after_pct": 91.41
+        },
+        {
+          "nominal": 95.0,
+          "before_pct": 95.75,
+          "after_pct": 95.75
+        }
+      ]
+    },
+    "hybrid_sensefusion": {
+      "rmse_m": 4.542,
+      "mae_m": 1.728,
+      "coverage_90_before_pct": 69.24,
+      "coverage_90_after_pct": 95.1,
+      "nees_before": 5.246,
+      "nees_after": 0.491,
+      "crps_before": 1.454,
+      "crps_after": 1.331,
+      "conformal_scale": 3.2693,
+      "reliability": [
+        {
+          "nominal": 50.0,
+          "before_pct": 38.41,
+          "after_pct": 76.86
+        },
+        {
+          "nominal": 70.0,
+          "before_pct": 53.52,
+          "after_pct": 86.47
+        },
+        {
+          "nominal": 80.0,
+          "before_pct": 60.91,
+          "after_pct": 90.51
+        },
+        {
+          "nominal": 90.0,
+          "before_pct": 69.24,
+          "after_pct": 95.1
+        },
+        {
+          "nominal": 95.0,
+          "before_pct": 74.38,
+          "after_pct": 97.89
+        }
+      ]
+    }
+  },
+  "during_fault_outages": {
+    "pure_kalman": {
+      "rmse_m": 7.51,
+      "mae_m": 5.015,
+      "coverage_90_before_pct": 40.62,
+      "coverage_90_after_pct": 40.62,
+      "nees_before": 9.561,
+      "nees_after": 9.561,
+      "crps_before": 4.052,
+      "crps_after": 4.052,
+      "conformal_scale": 1.0,
+      "reliability": [
+        {
+          "nominal": 50.0,
+          "before_pct": 18.25,
+          "after_pct": 18.25
+        },
+        {
+          "nominal": 70.0,
+          "before_pct": 28.75,
+          "after_pct": 28.75
+        },
+        {
+          "nominal": 80.0,
+          "before_pct": 34.75,
+          "after_pct": 34.75
+        },
+        {
+          "nominal": 90.0,
+          "before_pct": 40.62,
+          "after_pct": 40.62
+        },
+        {
+          "nominal": 95.0,
+          "before_pct": 44.5,
+          "after_pct": 44.5
+        }
+      ]
+    },
+    "pure_ai": {
+      "rmse_m": 8.497,
+      "mae_m": 5.421,
+      "coverage_90_before_pct": 93.12,
+      "coverage_90_after_pct": 93.12,
+      "nees_before": 1.778,
+      "nees_after": 1.778,
+      "crps_before": 3.923,
+      "crps_after": 3.923,
+      "conformal_scale": 1.0,
+      "reliability": [
+        {
+          "nominal": 50.0,
+          "before_pct": 67.38,
+          "after_pct": 67.38
+        },
+        {
+          "nominal": 70.0,
+          "before_pct": 84.5,
+          "after_pct": 84.5
+        },
+        {
+          "nominal": 80.0,
+          "before_pct": 88.38,
+          "after_pct": 88.38
+        },
+        {
+          "nominal": 90.0,
+          "before_pct": 93.12,
+          "after_pct": 93.12
+        },
+        {
+          "nominal": 95.0,
+          "before_pct": 94.62,
+          "after_pct": 94.62
+        }
+      ]
+    },
+    "hybrid_sensefusion": {
+      "rmse_m": 7.381,
+      "mae_m": 4.614,
+      "coverage_90_before_pct": 44.62,
+      "coverage_90_after_pct": 82.75,
+      "nees_before": 13.355,
+      "nees_after": 1.25,
+      "crps_before": 3.987,
+      "crps_after": 3.237,
+      "conformal_scale": 3.2693,
+      "reliability": [
+        {
+          "nominal": 50.0,
+          "before_pct": 26.38,
+          "after_pct": 47.25
+        },
+        {
+          "nominal": 70.0,
+          "before_pct": 37.25,
+          "after_pct": 58.38
+        },
+        {
+          "nominal": 80.0,
+          "before_pct": 41.25,
+          "after_pct": 67.12
+        },
+        {
+          "nominal": 90.0,
+          "before_pct": 44.62,
+          "after_pct": 82.75
+        },
+        {
+          "nominal": 95.0,
+          "before_pct": 45.88,
+          "after_pct": 93.75
+        }
+      ]
+    }
+  },
+  "per_fault_breakdown": {
+    "GPS Dropout (40 ticks)": {
+      "pure_kalman_rmse": 1.005,
+      "pure_ai_rmse": 0.712,
+      "hybrid_rmse": 0.46
+    },
+    "Baro Noise Burst + GPS Dropout": {
+      "pure_kalman_rmse": 8.762,
+      "pure_ai_rmse": 11.873,
+      "hybrid_rmse": 6.739
+    },
+    "Baro Bias Drift (Sneaky)": {
+      "pure_kalman_rmse": 2.863,
+      "pure_ai_rmse": 3.451,
+      "hybrid_rmse": 2.863
+    },
+    "Baro Stuck + GPS Dropout": {
+      "pure_kalman_rmse": 10.671,
+      "pure_ai_rmse": 9.931,
+      "hybrid_rmse": 11.904
+    }
+  }
+}

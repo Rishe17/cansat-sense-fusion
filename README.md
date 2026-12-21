@@ -6,6 +6,8 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
 
+- **Live Benchmark Explorer (GitHub Pages):** https://rishe17.github.io/cansat-sense-fusion/
+
 Built for **SenseFusion: AI for Missing-Sensor Intelligence** using the sensor architecture (`MPU6050`, `BMP280`, `NEO-6M` over LoRa) of my original **[Cognitive CanSat Mission Control](https://github.com/Maneet-Bhuyan/Cansat)** repository.
 
 ---
