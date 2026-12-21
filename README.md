@@ -1,7 +1,12 @@
 # Cognitive CanSat — SenseFusion (`cansat-sense-fusion`)
 
-**Missing-Sensor Intelligence for Autonomous Aerial Telemetry**
-Built for **SenseFusion: AI for Missing-Sensor Intelligence** using the physical sensor architecture and empirical noise floors of my original **[Cognitive CanSat Mission Control](https://github.com/Maneet-Bhuyan/Cansat)** repository.
+**Missing-sensor intelligence for autonomous aerial telemetry** — combining a 4-state Extended Kalman Filter, a 5-model heteroscedastic neural ensemble, Split Conformal uncertainty calibration, and an RTS backward smoother.
+
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
+
+Built for **SenseFusion: AI for Missing-Sensor Intelligence** using the sensor architecture (`MPU6050`, `BMP280`, `NEO-6M` over LoRa) of my original **[Cognitive CanSat Mission Control](https://github.com/Maneet-Bhuyan/Cansat)** repository.
 
 ---
 
@@ -118,12 +123,12 @@ stateDiagram-v2
 
 | Layer | Technologies Used | Purpose in `cansat-sense-fusion` |
 | :--- | :--- | :--- |
-| **Core Math & Filtering** | Python 3.14, NumPy, SciPy | Custom 4-state EKF (Joseph-form covariance), NIS/$\chi^2$ gating, RTS backward smoother, Gaussian CRPS & NEES |
+| **Core Math & Filtering** | Python 3.11+, NumPy, SciPy | Custom 4-state EKF (Joseph-form covariance), NIS/$\chi^2$ gating, RTS backward smoother, Gaussian CRPS & NEES |
 | **Cross-Modal ML & Calibration** | Custom Vectorized Neural Ensemble (Adam + Gaussian NLL), scikit-learn | 5-model Heteroscedastic Temporal MLP Ensemble (`mu, log_var`) + Mode-Conditional Split Conformal Prediction |
 | **Backend & Streaming** | FastAPI, Uvicorn, WebSockets, Pydantic | Real-time 5–20 Hz bidirectional `/ws/stream` telemetry + REST endpoints for fault injection, reset, and benchmarks |
 | **Frontend & Visualization** | HTML5, CSS3, Vanilla JS, Plotly.js 2.35 | Obsidian aerospace UI with solid vs. dashed provenance traces, 90% CI ribbons, reliability curves, and kill-switches |
 | **Hardware & Replay** | PySerial, Arduino / ESP32 (`.ino`), CSV Adapter | 115200-baud live USB-Serial / LoRa bridge for `MPU6050 + BMP280 + NEO-6M` and real CanSat scenario replay |
-| **Testing & Tooling** | Pytest, Git, Windows Batch Launcher | Unit & pipeline integration tests (`6 passed in 1.25s`) + 1-click `START_SENSEFUSION.bat` launcher |
+| **Testing & Tooling** | Pytest, Git, Windows Batch Launcher | Unit & pipeline integration tests (`tests/test_sensefusion.py`) + 1-click `START_SENSEFUSION.bat` launcher |
 
 ---
 
@@ -152,10 +157,13 @@ Trained on 36 flights (`seed=1001`, 14,360 samples), conformal-calibrated on 12 
 | **Pure AI Imputer (Ensemble)** | 8.497 m | 93.1% | 1.78 | 3.923 |
 | **Hybrid SenseFusion (Ours)** | **7.381 m** | 44.6% &rarr; **82.8%** | 13.36 &rarr; **1.25** | **3.237** |
 
-### Per-Fault RMSE Highlights
-- **GPS Dropout (40 ticks):** Pure Kalman `1.005 m` &rarr; Pure AI `0.712 m` &rarr; **Hybrid SenseFusion `0.460 m`**
-- **Baro Noise Burst + GPS Dropout:** Pure Kalman `8.762 m` &rarr; Pure AI `11.873 m` &rarr; **Hybrid SenseFusion `6.739 m`**
-- **Baro Bias Drift (Sneaky):** Pure Kalman `2.863 m` &rarr; Pure AI `3.451 m` &rarr; **Hybrid SenseFusion `2.863 m`**
+### Per-Fault RMSE Breakdown (`analysis/benchmark_report.json`)
+| Fault Scenario | Pure Kalman (m) | Pure AI Imputer (m) | Hybrid SenseFusion (m) |
+| :--- | ---: | ---: | ---: |
+| GPS Dropout (40 ticks) | 1.005 | 0.712 | **0.460** |
+| Baro Noise Burst + GPS Dropout | 8.762 | 11.873 | **6.739** |
+| Baro Bias Drift (Sneaky) | **2.863** | 3.451 | **2.863** |
+| Baro Stuck + GPS Dropout | 10.671 | **9.931** | 11.904 |
 
 ---
 
@@ -232,3 +240,9 @@ Then open **http://127.0.0.1:8088** in your browser.
 1. Flash `firmware/cansat_sensefusion_stream.ino` to your CanSat Arduino Nano / ESP32 (streams `temp,pressure,alt,gx,gy,gz,ax,ay,az,lat,lon,humidity,batteryVoltage` at `115200` baud).
 2. Plug it (or your ground LoRa receiver) into a USB COM port.
 3. Call `POST /api/session/reset` with `{"source": "serial", "serial_port": "COM4", "serial_baud": 115200}` to stream live hardware telemetry into the exact same SenseFusion engine.
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE).
